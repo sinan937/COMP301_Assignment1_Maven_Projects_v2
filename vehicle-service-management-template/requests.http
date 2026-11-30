@@ -1,0 +1,73 @@
+@base = http://localhost:8080/api
+@customerId = 1
+@vehicleId = 1
+@appointmentId = 1
+
+### 201 - register customer (fresh database)
+POST {{base}}/customers
+Content-Type: application/json
+
+{"fullName":"Test Customer","email":"test@example.com","phone":"5551234567"}
+
+### 201 - register vehicle
+POST {{base}}/customers/{{customerId}}/vehicles
+Content-Type: application/json
+
+{"plateNumber":"34 ABC 123","brand":"Toyota","model":"Corolla","productionYear":2020}
+
+### 200 - list vehicles
+GET {{base}}/customers/{{customerId}}/vehicles
+
+### 201 - create appointment, total 950.00
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Oil filter replacement","partId":101,"quantity":2},{"description":"Air filter replacement","partId":102,"quantity":1}]}
+
+### 200 - detail includes items
+GET {{base}}/appointments/{{appointmentId}}
+
+### 200 - JPQL A
+GET {{base}}/customers/{{customerId}}/appointments
+
+### 200 - Named Query B
+GET {{base}}/vehicles/{{vehicleId}}/appointments
+
+### 200 - Named Query C (950.00 if one appointment exists)
+GET {{base}}/customers/{{customerId}}/appointments/total
+
+### 200 - JPQL D
+GET {{base}}/appointments?status=CONFIRMED&afterDate=2026-12-01
+
+### 409 - unavailable part
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Engine belt","partId":105,"quantity":1}]}
+
+### 404 - unknown part
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Unknown","partId":999,"quantity":1}]}
+
+### 400 - invalid quantity
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Oil filter","partId":101,"quantity":0}]}
+
+### 409 - cumulative quantity exceeds stock
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Filter 1","partId":101,"quantity":15},{"description":"Filter 2","partId":101,"quantity":10}]}
+
+### 503 - STOP inventory on 8081 before executing this request
+POST {{base}}/appointments
+Content-Type: application/json
+
+{"customerId":{{customerId}},"vehicleId":{{vehicleId}},"appointmentDate":"2026-12-15","items":[{"description":"Oil filter","partId":101,"quantity":1}]}
+
+### 200 - verify failed requests did not increase total
+GET {{base}}/customers/{{customerId}}/appointments/total
